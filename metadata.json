@@ -1,0 +1,6 @@
+{
+  "name": "MyMoney",
+  "description": "Spend Smart. Save More. Live Better. Personal finance, custom date-range budgeting, savings goals, and spending habit analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
