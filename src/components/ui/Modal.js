@@ -12,8 +12,9 @@
  * ============================================================================
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -32,6 +33,28 @@ export function SheetModal({ visible, onClose, title, subtitle, children }) {
   const { theme } = useFinance();
   const insets = useSafeAreaInsets();
 
+  // Android: keyboard events se sheet ko upar uthao
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  // Modal close hone par keyboard height reset karo
+  useEffect(() => {
+    if (!visible) setKeyboardHeight(0);
+  }, [visible]);
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -46,6 +69,8 @@ export function SheetModal({ visible, onClose, title, subtitle, children }) {
               backgroundColor: theme.card,
               borderColor: theme.border,
               paddingBottom: Math.max(20, insets.bottom + 10),
+              // Android: keyboard height jitna marginBottom de do — sheet upar uthegi
+              marginBottom: Platform.OS === 'android' ? keyboardHeight : 0,
             },
           ]}
         >
@@ -67,6 +92,8 @@ export function SheetModal({ visible, onClose, title, subtitle, children }) {
             contentContainerStyle={styles.sheetBody}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            // Active input automatically visible rahegi scroll mein
+            keyboardDismissMode="interactive"
           >
             {children}
           </ScrollView>
