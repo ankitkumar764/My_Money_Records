@@ -12,7 +12,7 @@
  * ============================================================================
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -22,6 +22,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,28 +33,32 @@ import { useFinance } from '../../hooks/useFinance';
 export function SheetModal({ visible, onClose, title, subtitle, children }) {
   const { theme } = useFinance();
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
+  const scrollRef = useRef(null);
 
-  // Android: keyboard events se sheet ko upar uthao
+  // Android: keyboard height track karo
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
+    const showSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (e) => setKeyboardHeight(e.endCoordinates.height)
+    );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setKeyboardHeight(0)
+    );
+    return () => { showSub.remove(); hideSub.remove(); };
   }, []);
 
-  // Modal close hone par keyboard height reset karo
   useEffect(() => {
     if (!visible) setKeyboardHeight(0);
   }, [visible]);
+
+  // Card ki max height: keyboard ke upar remaining space
+  const maxCardHeight = keyboardHeight > 0
+    ? screenHeight - keyboardHeight - insets.top - 20
+    : screenHeight * 0.9;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -69,7 +74,8 @@ export function SheetModal({ visible, onClose, title, subtitle, children }) {
               backgroundColor: theme.card,
               borderColor: theme.border,
               paddingBottom: Math.max(20, insets.bottom + 10),
-              // Android: keyboard height jitna marginBottom de do — sheet upar uthegi
+              maxHeight: maxCardHeight,
+              // Android: card keyboard ke upar uth jaaye
               marginBottom: Platform.OS === 'android' ? keyboardHeight : 0,
             },
           ]}
@@ -89,10 +95,14 @@ export function SheetModal({ visible, onClose, title, subtitle, children }) {
             </Pressable>
           </View>
           <ScrollView
-            contentContainerStyle={styles.sheetBody}
+            ref={scrollRef}
+            contentContainerStyle={[
+              styles.sheetBody,
+              // Keyboard open ho toh extra scroll space do taaki sabhi inputs scroll karke dekhe jaa sakein
+              keyboardHeight > 0 && { paddingBottom: keyboardHeight + 40 },
+            ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            // Active input automatically visible rahegi scroll mein
             keyboardDismissMode="interactive"
           >
             {children}
