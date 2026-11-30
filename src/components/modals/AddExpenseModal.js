@@ -13,7 +13,7 @@
  */
 
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, Animated } from 'react-native';
 import { EXPENSE_QUICK_AMOUNTS, PAYMENT_METHODS } from '../../constants/defaults';
 import { resolveJewelColor } from '../../constants/theme';
 import { useFinance } from '../../hooks/useFinance';
@@ -72,6 +72,8 @@ function AddExpenseForm({ editingExpense, targetGoalId, closeDeductExpense }) {
     editingExpense ? editingExpense.paymentMethod || 'UPI' : 'UPI'
   );
   const [error, setError] = useState('');
+  const [noteFocused, setNoteFocused] = useState(false);
+  const [dateFocused, setDateFocused] = useState(false);
 
   // === 3. Live Balance Impact & Validation ===
   const parsedAmount = Number(amount) || 0;
@@ -240,46 +242,23 @@ function AddExpenseForm({ editingExpense, targetGoalId, closeDeductExpense }) {
         </View>
       </View>
 
-      <View style={styles.twoCol}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.label, { color: theme.textMuted, marginBottom: 6 }]}>
-            Note (Optional)
-          </Text>
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Lunch, Auto, Coffee"
-            placeholderTextColor={theme.textMuted}
-            style={[
-              styles.textInput,
-              {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.borderStrong,
-                color: theme.text,
-              },
-            ]}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.label, { color: theme.textMuted, marginBottom: 6 }]}>
-            Date (YYYY-MM-DD)
-          </Text>
-          <TextInput
-            value={date}
-            onChangeText={setDate}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor={theme.textMuted}
-            style={[
-              styles.textInput,
-              {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.borderStrong,
-                color: theme.text,
-              },
-            ]}
-          />
-        </View>
-      </View>
+      {/* Note & Date — full-width stacked with focus highlight */}
+      <FloatingInput
+        label="Note (Optional)"
+        value={description}
+        onChangeText={setDescription}
+        placeholder="e.g. Lunch, Auto, Coffee..."
+        theme={theme}
+      />
+      <FloatingInput
+        label="Date"
+        value={date}
+        onChangeText={setDate}
+        placeholder="YYYY-MM-DD"
+        theme={theme}
+        keyboardType="numeric"
+        maxLength={10}
+      />
 
       <View>
         <Text style={[styles.label, { color: theme.textMuted, marginBottom: 6 }]}>Paid Via</Text>
@@ -330,6 +309,75 @@ function AddExpenseForm({ editingExpense, targetGoalId, closeDeductExpense }) {
     </>
   );
 }
+
+// === Floating Label Input Component ===
+function FloatingInput({ label, value, onChangeText, placeholder, theme, keyboardType, maxLength }) {
+  const [focused, setFocused] = useState(false);
+  const isActive = focused || value?.length > 0;
+
+  return (
+    <View
+      style={[
+        floatStyles.wrapper,
+        {
+          backgroundColor: theme.surfaceSubtle,
+          borderColor: focused ? '#10B981' : theme.borderStrong,
+          borderWidth: focused ? 2 : 1,
+        },
+      ]}
+    >
+      {/* Floating label */}
+      <Text
+        style={[
+          floatStyles.label,
+          {
+            color: focused ? '#10B981' : theme.textMuted,
+            fontSize: isActive ? 11 : 14,
+            top: isActive ? 8 : 18,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        placeholder={isActive ? placeholder : ''}
+        placeholderTextColor={theme.textMuted}
+        keyboardType={keyboardType || 'default'}
+        maxLength={maxLength}
+        style={[
+          floatStyles.input,
+          { color: theme.text },
+        ]}
+      />
+    </View>
+  );
+}
+
+const floatStyles = StyleSheet.create({
+  wrapper: {
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingTop: 22,
+    paddingBottom: 10,
+    minHeight: 64,
+    justifyContent: 'flex-end',
+  },
+  label: {
+    position: 'absolute',
+    left: 14,
+    fontWeight: '600',
+  },
+  input: {
+    fontSize: 15,
+    fontWeight: '500',
+    paddingVertical: 0,
+  },
+});
 
 // === 5. Component Styles ===
 const styles = StyleSheet.create({
@@ -416,10 +464,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     flex: 1,
-  },
-  twoCol: {
-    flexDirection: 'row',
-    gap: 10,
   },
   textInput: {
     minHeight: 44,

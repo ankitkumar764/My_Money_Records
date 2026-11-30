@@ -154,47 +154,23 @@ function AccountEntryForm({ onClose, initialMode }) {
         </View>
       </View>
 
-      <View>
-        <Text style={[styles.label, { color: theme.textMuted, marginBottom: 6 }]}>Description</Text>
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          placeholder={
-            type === 'add'
-              ? 'e.g., Salary, Bank deposit, Pocket money'
-              : 'e.g., ATM withdrawal, Bill payment'
-          }
-          placeholderTextColor={theme.textMuted}
-          style={[
-            styles.textInput,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.borderStrong,
-              color: theme.text,
-            },
-          ]}
-        />
-      </View>
+      <FloatingInput
+        label="Description"
+        value={description}
+        onChangeText={setDescription}
+        placeholder="e.g. Salary, Bank deposit, ATM withdrawal..."
+        theme={theme}
+      />
 
-      <View>
-        <Text style={[styles.label, { color: theme.textMuted, marginBottom: 6 }]}>
-          Date (YYYY-MM-DD)
-        </Text>
-        <TextInput
-          value={date}
-          onChangeText={setDate}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={theme.textMuted}
-          style={[
-            styles.textInput,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.borderStrong,
-              color: theme.text,
-            },
-          ]}
-        />
-      </View>
+      <FloatingInput
+        label="Date"
+        value={date}
+        onChangeText={setDate}
+        placeholder="YYYY-MM-DD"
+        theme={theme}
+        keyboardType="numeric"
+        maxLength={10}
+      />
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -217,6 +193,70 @@ function AccountEntryForm({ onClose, initialMode }) {
     </>
   );
 }
+
+// === Floating Label Input ===
+function FloatingInput({ label, value, onChangeText, placeholder, theme, keyboardType, maxLength }) {
+  const [focused, setFocused] = useState(false);
+  const isActive = focused || value?.length > 0;
+
+  return (
+    <View
+      style={[
+        floatStyles.wrapper,
+        {
+          backgroundColor: theme.surfaceSubtle,
+          borderColor: focused ? '#10B981' : theme.borderStrong,
+          borderWidth: focused ? 2 : 1,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          floatStyles.label,
+          {
+            color: focused ? '#10B981' : theme.textMuted,
+            fontSize: isActive ? 11 : 14,
+            top: isActive ? 8 : 18,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        placeholder={isActive ? placeholder : ''}
+        placeholderTextColor={theme.textMuted}
+        keyboardType={keyboardType || 'default'}
+        maxLength={maxLength}
+        style={[floatStyles.input, { color: theme.text }]}
+      />
+    </View>
+  );
+}
+
+const floatStyles = StyleSheet.create({
+  wrapper: {
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingTop: 22,
+    paddingBottom: 10,
+    minHeight: 64,
+    justifyContent: 'flex-end',
+  },
+  label: {
+    position: 'absolute',
+    left: 14,
+    fontWeight: '600',
+  },
+  input: {
+    fontSize: 15,
+    fontWeight: '500',
+    paddingVertical: 0,
+  },
+});
 
 // === 4. Component Styles ===
 const styles = StyleSheet.create({
